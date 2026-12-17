@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 운동 뽑기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+  :root { --bg:#1b1b3a; --panel:#2a2a5a; --ink:#fff; --accent:#ffd23f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Galmuri11","DotGothic16",ui-monospace,Menlo,Consolas,monospace; text-align:center; min-height:100vh;
+    background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg,#ffffff08 1px, transparent 1px); background-size:16px 16px; }
+  h1 { margin:20px 0 4px; font-size:26px; text-shadow:3px 3px 0 #000; letter-spacing:1px; }
+  .sub { color:#aab; font-size:13px; margin-bottom:10px; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+  #machine { width:240px; height:320px; display:block; margin:0 auto; }
+  .shake { animation: shake .12s infinite; }
+  @keyframes shake { 0%{transform:translate(0,0) rotate(0)} 25%{transform:translate(-4px,2px) rotate(-1deg)} 50%{transform:translate(4px,-2px) rotate(1deg)} 75%{transform:translate(-3px,-2px)} 100%{transform:translate(0,0)} }
+  button { font:inherit; cursor:pointer; background:var(--accent); color:#000; border:4px solid #000; box-shadow:4px 4px 0 #000; padding:12px 28px; font-size:18px; margin:10px 6px; }
+  button:active { transform:translate(3px,3px); box-shadow:1px 1px 0 #000; }
+  button:disabled { opacity:.5; cursor:wait; }
+  button.ghost { background:#fff; font-size:13px; padding:6px 12px; }
+  .overlay { position:fixed; inset:0; background:#000c; display:none; align-items:center; justify-content:center; z-index:10; }
+  .overlay.show { display:flex; }
+  .card { background:var(--panel); border:6px solid #000; box-shadow:8px 8px 0 #000; padding:20px; width:min(92vw,340px); animation:pop .4s steps(5); }
+  @keyframes pop { from{transform:scale(.2)} to{transform:scale(1)} }
+  .card canvas { width:192px; height:192px; background:#0004; border:4px solid #000; }
+  .rarity { display:inline-block; padding:2px 10px; border:3px solid #000; font-size:14px; margin-bottom:8px; }
+  .N{background:#9aa;color:#000} .R{background:#4aa3ff;color:#000} .SR{background:#c35cff;color:#000} .SSR{background:linear-gradient(90deg,#ffd23f,#ff7b3f,#ffd23f);color:#000}
+  .card.SSR { animation:pop .4s steps(5), glow 1s infinite alternate; }
+  @keyframes glow { from{box-shadow:8px 8px 0 #000,0 0 10px #ffd23f} to{box-shadow:8px 8px 0 #000,0 0 40px #ffd23f} }
+  .card h2 { margin:6px 0; font-size:22px; }
+  .card p { margin:4px 0 12px; color:#dde; font-size:14px; }
+  section { max-width:640px; margin:14px auto; padding:0 14px; }
+  .box { background:var(--panel); border:4px solid #000; box-shadow:4px 4px 0 #000; padding:12px; }
+  .box h3 { margin:0 0 10px; font-size:15px; }
+  #dex { display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:8px; }
+  .slot { background:#0005; border:3px solid #000; padding:4px; position:relative; }
+  .slot canvas { width:100%; aspect-ratio:1; }
+  .slot.off canvas { filter:brightness(0) opacity(.35); }
+  .slot b { position:absolute; right:2px; bottom:0; font-size:11px; text-shadow:1px 1px 0 #000; }
+  #log { list-style:none; padding:0; margin:0; text-align:left; font-size:13px; max-height:160px; overflow:auto; }
+  #log li { padding:3px 0; border-bottom:1px dashed #fff2; }
+  #stat { font-size:12px; color:#aab; margin-top:6px; }
+</style>
+</head>
+<body>
+<h1>🏃 오늘의 운동 뽑기</h1>
+<div class="sub">캡슐을 뽑아 오늘 할 운동을 정하자!</div>
+
+<canvas id="machine" width="60" height="80"></canvas>
+<button id="pull">🎰 뽑기!</button>
+
+<section><div class="box"><h3>📖 도감 <span id="count"></span></h3><div id="dex"></div></div></section>
+<section><div class="box"><h3>🕘 최근 뽑기 <span id="mode" style="color:#aab;font-weight:normal"></span></h3><ul id="log"></ul>
+  <div id="stat"></div>
+  <button class="ghost" id="reset">내 기록 초기화</button></div></section>
+
+<div class="overlay" id="ov"><div class="card" id="card">
+  <div class="rarity" id="rar"></div><br>
+  <canvas id="res" width="12" height="12"></canvas>
+  <h2 id="name"></h2><p id="mission"></p>
+  <button id="close">좋아, 한다!</button>
+</div></div>
+
+<script src="config.js"></script>
+<script>
+// ---------- 도트 스프라이트 (12x12) ----------
+const PAL = { k:'#14121f', w:'#ffffff', r:'#e63946', y:'#ffd23f', g:'#3ddc84', b:'#3a86ff', o:'#ff8c1a', n:'#8b5a2b', d:'#5a5a6e', l:'#cfd3dc', c:'#4cd7f6', s:'#ffcba4' };
+const SPORTS = [
+ { id:'run', name:'런닝', item:'러닝화', rarity:'N', mission:'가볍게 30분 런닝!', art:[
+  "..kkk.......","..kwwk......","..kwwk......","..kwwkkkk...","..kwwwwwwkk.",".kwwwwrwwwwk",".krrrrrrrrrk",".kkkkkkkkkkk"]},
+ { id:'gym', name:'헬스', item:'덤벨', rarity:'N', mission:'덤벨 3세트 × 12회!', art:[
+  "kk........kk","kdk......kdk","kdkkkkkkkkdk","kdlllllllldk","kdkkkkkkkkdk","kdk......kdk","kk........kk"]},
+ { id:'swim', name:'수영', item:'수경', rarity:'N', mission:'자유형 500m 도전!', art:[
+  ".kkk....kkk.","kbbbkkkkbbbk","kbwbk..kbwbk","kbbbk..kbbbk",".kkk....kkk."]},
+ { id:'tennis', name:'테니스', item:'라켓', rarity:'R', mission:'랠리 30분 치기!', art:[
+  "....kkkk....","..kkllllkk..",".kllllllllk.",".kllllllllk.",".kllllllllk.",".kllllllllk.","..kkllllkk..","....kkkk....",".....kn.....",".....kn.....",".....kn.....",".....kk....."]},
+ { id:'basket', name:'농구', item:'농구공', rarity:'R', mission:'자유투 50개!', art:[
+  "....kkkk....","..kkookookk.",".koooookoook",".koooookoook","kkkkkkkkkkkk",".koooookoook",".koooookoook","..kkookookk.","....kkkk...."]},
+ { id:'soccer', name:'축구', item:'축구공', rarity:'R', mission:'공 차며 30분 뛰기!', art:[
+  "....kkkk....","..kkwwwwkk..",".kwwwkkwwwk.",".kwwkkkkwwk.","kwwwwkkwwwwk","kwkwwwwwwkwk","kkkwwwwwwkkk",".kkkwwwwkkk.",".kwkkkkkkwk.","..kwwkkwwk..","...kkkkkk..."]},
+ { id:'box', name:'격투기', item:'글러브', rarity:'SR', mission:'섀도복싱 5라운드!', art:[
+  "...kkkkkk...","..krrrrrrk..",".krrrrrrrrk.",".krrrrrrrrk.",".krrwrrrrrk.",".krrrrrrrrk.","..kkrrrrkk..","...kwwwwk...","...kwwwwk...","...kkkkkk..."]},
+ { id:'champ', name:'챔피언', item:'트로피', rarity:'SSR', mission:'오늘은 쉬어도 챔피언! 🏆 (또는 풀코스!)', art:[
+  ".kkkkkkkkkk.","kykyyyyyykyk","kykyyyyyykyk",".kkyyyyyykk.","...kyyyyk...","....kyyk....","....kyyk....","...kkyykk...","..kddddddk..","..kkkkkkkk.."]},
+];
+const RARITY = { N:{w:60,label:'일반'}, R:{w:28,label:'레어'}, SR:{w:9,label:'에픽'}, SSR:{w:3,label:'전설'} };
+
+function drawSprite(cv, rows){
+  const c = cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height);
+  const oy = Math.floor((12-rows.length)/2);
+  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(PAL[ch]){ c.fillStyle=PAL[ch]; c.fillRect(x,y+oy,1,1);} }));
+}
+
+// ---------- 뽑기 머신 (60x80 도트) ----------
+const mc = document.getElementById('machine'), mx = mc.getContext('2d');
+const caps = ['#e63946','#3a86ff','#ffd23f','#3ddc84','#c35cff','#ff8c1a'];
+const capPos = [[16,22],[26,18],[36,22],[21,30],[31,29],[41,30],[14,36],[24,38],[34,37],[44,38]];
+function R(c,x,y,w,h){ mx.fillStyle=c; mx.fillRect(x,y,w,h); }
+function drawMachine(t=0){
+  mx.clearRect(0,0,60,80);
+  R('#14121f',8,8,44,36); R('#bfe9ff',10,10,40,32);           // 유리 돔
+  R('#fff',12,12,3,10); R('#fff',12,12,8,2);                    // 반사광
+  capPos.forEach(([x,y],i)=>{ const b=Math.round(Math.sin(t/300+i)*1);
+    R('#14121f',x-1,y+b-1,8,8); R(caps[i%6],x,y+b,6,6); R('#fff8',x+1,y+b+1,2,2); });
+  R('#14121f',6,42,48,34); R('#e63946',8,44,44,30); R('#b02a37',8,66,44,8); // 본체
+  R('#14121f',16,50,12,12); R('#ffd23f',18,52,8,8); R('#14121f',21,53,2,6); // 손잡이 홈
+  R('#14121f',34,50,16,6); R('#555',36,52,12,2);                // 동전구
+  R('#14121f',20,64,20,10); R('#0a0a14',22,66,16,8);            // 배출구
+  R('#14121f',4,76,52,4); R('#444',6,76,48,2);                  // 받침
+}
+let raf; (function loop(t){ drawMachine(t); raf=requestAnimationFrame(loop); })(0);
+
+// ---------- 저장 (Supabase 또는 localStorage) ----------
+const cfg = window.GACHA_CONFIG || {};
+const useDB = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+const H = { apikey:cfg.SUPABASE_ANON_KEY, Authorization:'Bearer '+cfg.SUPABASE_ANON_KEY, 'Content-Type':'application/json' };
+const KEY = 'workout-gacha-v1';
+let memStore = '[]'; // localStorage가 막힌 환경(시크릿/iframe)용 대체 저장소
+const mine = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e){ return JSON.parse(memStore); } };
+const saveMine = a => { const j = JSON.stringify(a.slice(-200)); memStore = j; try { localStorage.setItem(KEY, j); } catch(e){} };
+const clearMine = () => { memStore = '[]'; try { localStorage.removeItem(KEY); } catch(e){} };
+
+async function dbSave(s){ if(!useDB) return;
+  try{ await fetch(cfg.SUPABASE_URL+'/rest/v1/pulls',{method:'POST',headers:{...H,Prefer:'return=minimal'},body:JSON.stringify({sport:s.id,rarity:s.rarity})}); }catch(e){ console.warn(e); } }
+async function dbStats(){ if(!useDB) return '';
+  try{ const r = await fetch(cfg.SUPABASE_URL+'/rest/v1/pulls?select=sport',{headers:{...H,Prefer:'count=exact',Range:'0-0'}});
+    const n=(r.headers.get('content-range')||'').split('/')[1]; return n?`🌍 전 세계 누적 뽑기 ${n}회`:''; }catch(e){ return ''; } }
+
+// ---------- 게임 로직 ----------
+function roll(){
+  let r = Math.random()*100, tier='N';
+  const order=['N','R','SR','SSR']; let acc=0;
+  for(const k of order){ acc+=RARITY[k].w; if(r<acc){ tier=k; break; } }
+  const pool = SPORTS.filter(s=>s.rarity===tier);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+const $ = id => document.getElementById(id);
+
+function renderDex(){
+  const log = mine(), cnt = {}; log.forEach(l=>cnt[l.id]=(cnt[l.id]||0)+1);
+  $('dex').innerHTML=''; let have=0;
+  SPORTS.forEach(s=>{
+    const d=document.createElement('div'); d.className='slot'+(cnt[s.id]?'':' off'); d.title=s.name;
+    const c=document.createElement('canvas'); c.width=12; c.height=12; drawSprite(c,s.art); d.appendChild(c);
+    if(cnt[s.id]){ have++; const b=document.createElement('b'); b.textContent='×'+cnt[s.id]; d.appendChild(b); }
+    $('dex').appendChild(d);
+  });
+  $('count').textContent=`(${have}/${SPORTS.length})`;
+  $('log').innerHTML = log.slice(-10).reverse().map(l=>{ const s=SPORTS.find(x=>x.id===l.id);
+    return `<li><span class="rarity ${s.rarity}" style="font-size:11px;padding:0 6px;margin:0 6px 0 0">${s.rarity}</span>${s.name} · ${new Date(l.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</li>`; }).join('') || '<li>아직 뽑은 적 없어요</li>';
+  $('mode').textContent = useDB ? '(Supabase 연결됨)' : '(로컬 저장)';
+  dbStats().then(t=>$('stat').textContent=t);
+}
+
+$('pull').onclick = () => {
+  const btn=$('pull'); btn.disabled=true; mc.classList.add('shake');
+  const s = roll();
+  setTimeout(()=>{
+    mc.classList.remove('shake');
+    const a=mine(); a.push({id:s.id,t:Date.now()}); saveMine(a); dbSave(s);
+    drawSprite($('res'), s.art);
+    $('rar').className='rarity '+s.rarity; $('rar').textContent=`${s.rarity} · ${RARITY[s.rarity].label}`;
+    $('card').className='card '+s.rarity;
+    $('name').textContent=`${s.name} (${s.item})`; $('mission').textContent='오늘의 미션: '+s.mission;
+    $('ov').classList.add('show'); renderDex();
+  },1300);
+};
+$('close').onclick = () => { $('ov').classList.remove('show'); $('pull').disabled=false; };
+$('reset').onclick = () => { if(confirm('내 기록을 지울까요?')){ clearMine(); renderDex(); } };
+renderDex();
+</script>
+</body>
+</html>
