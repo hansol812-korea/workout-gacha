@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오늘의 운동 뽑기</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
-  :root { --bg:#fff4e6; --panel:#ffffff; --ink:#4a3563; --accent:#ff8fb1; }
+  :root { --bg:#bfe6ff; --panel:#ffffff; --ink:#4a3563; --accent:#ff8fb1; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Galmuri11","DotGothic16",ui-monospace,Menlo,Consolas,monospace; text-align:center; min-height:100vh;
-    background-image: radial-gradient(#ffc9dc 2px, transparent 2px); background-size:20px 20px; }
-  h1 { margin:20px 0 4px; font-size:26px; text-shadow:3px 3px 0 #ffc9dc; letter-spacing:1px; }
-  .sub { color:#9a7fb5; font-size:13px; margin-bottom:10px; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Galmuri11","Galmuri9","DotGothic16",ui-monospace,Menlo,Consolas,monospace; text-align:center; min-height:100vh;
+    background-image: radial-gradient(#ffffffcc 2px, transparent 2px); background-size:20px 20px; }
+  h1 { margin:20px 0 4px; font-size:26px; text-shadow:3px 3px 0 #fff; letter-spacing:1px; }
+  .sub { color:#4a6fa5; font-size:13px; margin-bottom:10px; }
   canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   #machine { width:240px; height:320px; display:block; margin:0 auto; }
   .shake { animation: shake .12s infinite; }
@@ -41,7 +41,7 @@
   .slot b { position:absolute; right:2px; bottom:0; font-size:11px; text-shadow:1px 1px 0 #4a3563; }
   #log { list-style:none; padding:0; margin:0; text-align:left; font-size:13px; max-height:160px; overflow:auto; }
   #log li { padding:3px 0; border-bottom:1px dashed #fff2; }
-  #stat { font-size:12px; color:#9a7fb5; margin-top:6px; }
+  #stat { font-size:12px; color:#4a6fa5; margin-top:6px; }
 </style>
 </head>
 <body>
@@ -52,7 +52,7 @@
 <button id="pull">🎀 뽑기!</button>
 
 <section><div class="box"><h3>📖 도감 <span id="count"></span></h3><div id="dex"></div></div></section>
-<section><div class="box"><h3>🕘 최근 뽑기 <span id="mode" style="color:#9a7fb5;font-weight:normal"></span></h3><ul id="log"></ul>
+<section><div class="box"><h3>🕘 최근 뽑기 <span id="mode" style="color:#4a6fa5;font-weight:normal"></span></h3><ul id="log"></ul>
   <div id="stat"></div>
   <button class="ghost" id="reset">내 기록 초기화</button></div></section>
 
