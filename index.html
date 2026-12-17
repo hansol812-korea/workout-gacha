@@ -169,7 +169,9 @@ $('pull').onclick = () => {
   setTimeout(()=>{ mc.classList.remove('shake'); showCard(current); $('ov').classList.add('show'); },1300);
 };
 $('reroll').onclick = () => { // 한 번만 다시 뽑기, 결과는 마지막 것으로 확정
-  if(rerolled) return; rerolled=true; current=roll(); showCard(current);
+  if(rerolled) return; rerolled=true; current=roll();
+  $('ov').classList.remove('show'); mc.classList.add('shake'); // 처음 뽑을 때와 같은 연출
+  setTimeout(()=>{ mc.classList.remove('shake'); showCard(current); $('ov').classList.add('show'); },1300);
 };
 $('close').onclick = () => {
   const s=current; const a=mine(); a.push({id:s.id,t:Date.now()}); saveMine(a); dbSave(s);
