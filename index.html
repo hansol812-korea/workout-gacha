@@ -60,6 +60,7 @@
   <div class="rarity" id="rar"></div><br>
   <canvas id="res" width="12" height="12"></canvas>
   <h2 id="name"></h2><p id="mission"></p>
+  <button id="reroll" class="ghost">🔄 다시 뽑기 (1회)</button><br>
   <button id="close">좋아, 한다!</button>
 </div></div>
 
@@ -154,20 +155,26 @@ function renderDex(){
   dbStats().then(t=>$('stat').textContent=t);
 }
 
+let current=null, rerolled=false;
+function showCard(s){
+  drawSprite($('res'), s.art);
+  $('rar').className='rarity '+s.rarity; $('rar').textContent=`${s.rarity} · ${RARITY[s.rarity].label}`;
+  $('card').className='card '+s.rarity;
+  $('name').textContent=`${s.name} (${s.item})`; $('mission').textContent='오늘의 미션: '+s.mission;
+  $('reroll').style.display = rerolled ? 'none' : 'inline-block';
+}
 $('pull').onclick = () => {
-  const btn=$('pull'); btn.disabled=true; mc.classList.add('shake');
-  const s = roll();
-  setTimeout(()=>{
-    mc.classList.remove('shake');
-    const a=mine(); a.push({id:s.id,t:Date.now()}); saveMine(a); dbSave(s);
-    drawSprite($('res'), s.art);
-    $('rar').className='rarity '+s.rarity; $('rar').textContent=`${s.rarity} · ${RARITY[s.rarity].label}`;
-    $('card').className='card '+s.rarity;
-    $('name').textContent=`${s.name} (${s.item})`; $('mission').textContent='오늘의 미션: '+s.mission;
-    $('ov').classList.add('show'); renderDex();
-  },1300);
+  $('pull').disabled=true; mc.classList.add('shake');
+  current = roll(); rerolled=false;
+  setTimeout(()=>{ mc.classList.remove('shake'); showCard(current); $('ov').classList.add('show'); },1300);
 };
-$('close').onclick = () => { $('ov').classList.remove('show'); $('pull').disabled=false; };
+$('reroll').onclick = () => { // 한 번만 다시 뽑기, 결과는 마지막 것으로 확정
+  if(rerolled) return; rerolled=true; current=roll(); showCard(current);
+};
+$('close').onclick = () => {
+  const s=current; const a=mine(); a.push({id:s.id,t:Date.now()}); saveMine(a); dbSave(s);
+  $('ov').classList.remove('show'); $('pull').disabled=false; renderDex();
+};
 $('reset').onclick = () => { if(confirm('내 기록을 지울까요?')){ clearMine(); renderDex(); } };
 renderDex();
 </script>
